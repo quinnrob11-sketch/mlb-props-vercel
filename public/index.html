@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MLB Props Scanner</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #0a0e17;
+      color: #e0e6ed;
+      min-height: 100vh;
+    }
+    .header {
+      background: linear-gradient(135deg, #1a1f2e 0%, #0d1117 100%);
+      border-bottom: 1px solid #1e2a3a;
+      padding: 20px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .header h1 {
+      font-size: 22px;
+      font-weight: 700;
+      background: linear-gradient(135deg, #58a6ff, #3fb950);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .header-stats {
+      display: flex;
+      gap: 20px;
+      font-size: 13px;
+      color: #8b949e;
+    }
+    .header-stats span { color: #58a6ff; font-weight: 600; }
+    .controls {
+      background: #161b22;
+      border-bottom: 1px solid #1e2a3a;
+      padding: 16px 24px;
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .controls label {
+      font-size: 12px;
+      color: #8b949e;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .controls input, .controls select {
+      background: #0d1117;
+      border: 1px solid #30363d;
+      color: #e0e6ed;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 14px;
+      width: 100px;
+    }
+    .controls select { width: 140px; }
+    .btn {
+      background: linear-gradient(135deg, #238636, #2ea043);
+      color: #fff;
+      border: none;
+      padding: 10px 24px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(46,160,67,0.3); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    .btn-secondary {
+      background: #21262d;
+      border: 1px solid #30363d;
+    }
+    .btn-secondary:hover { background: #30363d; box-shadow: none; }
+    .container { padding: 24px; max-width: 1400px; margin: 0 auto; }
+    .games-bar {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      margin-bottom: 24px;
+    }
+    .game-card {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      padding: 12px 16px;
+      min-width: 200px;
+      flex-shrink: 0;
+    }
+    .game-card .teams { font-size: 13px; font-weight: 600; }
+    .game-card .time { font-size: 11px; color: #8b949e; margin-top: 4px; }
+    .table-wrap {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    table { width: 100%; border-collapse: collapse; }
+    th {
+      background: #1c2129;
+      padding: 12px 16px;
+      text-align: left;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #8b949e;
+      border-bottom: 1px solid #30363d;
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+    }
+    th:hover { color: #58a6ff; }
+    th.sorted-asc::after { content: " \\25B2"; font-size: 9px; }
+    th.sorted-desc::after { content: " \\25BC"; font-size: 9px; }
+    td {
+      padding: 10px 16px;
+      font-size: 13px;
+      border-bottom: 1px solid #21262d;
+      white-space: nowrap;
+    }
+    tr:hover td { background: #1c2129; }
+    .edge-high { color: #3fb950; font-weight: 700; }
+    .edge-med { color: #d29922; font-weight: 600; }
+    .edge-low { color: #8b949e; }
+    .side-over { color: #58a6ff; }
+    .side-under { color: #f0883e; }
+    .book-tag {
+      background: #21262d;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      display: inline-block;
+    }
+    .book-pinnacle { background: #1f3a1f; color: #3fb950; }
+    .ev-positive { color: #3fb950; }
+    .stat-badge {
+      background: #1a1f36;
+      color: #79c0ff;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .spinner {
+      display: inline-block;
+      width: 18px;
+      height: 18px;
+      border: 2px solid #30363d;
+      border-top-color: #58a6ff;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .empty-state {
+      text-align: center;
+      padding: 60px 24px;
+      color: #8b949e;
+    }
+    .empty-state h3 { font-size: 18px; margin-bottom: 8px; color: #e0e6ed; }
+    .filter-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .filter-chip {
+      background: #21262d;
+      border: 1px solid #30363d;
+      color: #8b949e;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .filter-chip:hover, .filter-chip.active {
+      background: #1a3a5c;
+      border-color: #58a6ff;
+      color: #58a6ff;
+    }
+    .summary-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .summary-card {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      padding: 16px;
+      text-align: center;
+    }
+    .summary-card .value { font-size: 28px; font-weight: 700; color: #58a6ff; }
+    .summary-card .label { font-size: 11px; color: #8b949e; text-transform: uppercase; margin-top: 4px; }
+    .quota-warn { color: #f85149; }
+    @media (max-width: 768px) {
+      .controls { flex-direction: column; align-items: stretch; }
+      .controls input, .controls select { width: 100%; }
+      td, th { padding: 8px 10px; font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>MLB Props Scanner</h1>
+    <div class="header-stats">
+      <div>Scan time: <span id="scan-time">--</span></div>
+      <div>Quota: <span id="quota-info">--</span></div>
+      <div>Last scan: <span id="last-scan">--</span></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div>
+      <label>Min Edge (c)</label><br>
+      <input type="number" id="min-edge" value="3" min="1" max="30" step="1">
+    </div>
+    <div>
+      <label>Max Price (c)</label><br>
+      <input type="number" id="max-price" value="75" min="10" max="95" step="5">
+    </div>
+    <div>
+      <label>Min Books</label><br>
+      <input type="number" id="min-books" value="2" min="1" max="8" step="1">
+    </div>
+    <div>
+      <label>Stat Filter</label><br>
+      <select id="stat-filter">
+        <option value="">All Stats</option>
+        <option value="Strikeouts">Strikeouts</option>
+        <option value="Home Runs">Home Runs</option>
+        <option value="Hits">Hits</option>
+        <option value="Total Bases">Total Bases</option>
+        <option value="RBIs">RBIs</option>
+        <option value="Runs">Runs</option>
+        <option value="Stolen Bases">Stolen Bases</option>
+      </select>
+    </div>
+    <div>
+      <label>Side</label><br>
+      <select id="side-filter">
+        <option value="">Both</option>
+        <option value="Over">Over</option>
+        <option value="Under">Under</option>
+      </select>
+    </div>
+    <button class="btn" id="scan-btn" onclick="runScan()">Scan Props</button>
+    <button class="btn btn-secondary" id="auto-btn" onclick="toggleAuto()">Auto: OFF</button>
+  </div>
+
+  <div class="container">
+    <div class="summary-cards" id="summary" style="display:none;">
+      <div class="summary-card">
+        <div class="value" id="s-opps">0</div>
+        <div class="label">+EV Opportunities</div>
+      </div>
+      <div class="summary-card">
+        <div class="value" id="s-events">0</div>
+        <div class="label">Games Today</div>
+      </div>
+      <div class="summary-card">
+        <div class="value" id="s-scanned">0</div>
+        <div class="label">Props Scanned</div>
+      </div>
+      <div class="summary-card">
+        <div class="value" id="s-best-edge">--</div>
+        <div class="label">Best Edge</div>
+      </div>
+      <div class="summary-card">
+        <div class="value" id="s-avg-ev">--</div>
+        <div class="label">Avg EV/Contract</div>
+      </div>
+    </div>
+
+    <div id="games-bar" class="games-bar" style="display:none;"></div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th data-col="player" onclick="sortBy('player')">Player</th>
+            <th data-col="stat" onclick="sortBy('stat')">Stat</th>
+            <th data-col="line" onclick="sortBy('line')">Line</th>
+            <th data-col="side" onclick="sortBy('side')">Side</th>
+            <th data-col="fair_cents" onclick="sortBy('fair_cents')">Fair Value</th>
+            <th data-col="best_price" onclick="sortBy('best_price')">Best Price</th>
+            <th data-col="edge_cents" onclick="sortBy('edge_cents')">Edge</th>
+            <th data-col="edge_pct" onclick="sortBy('edge_pct')">Edge %</th>
+            <th data-col="ev_per_contract" onclick="sortBy('ev_per_contract')">EV/Contract</th>
+            <th data-col="num_books" onclick="sortBy('num_books')">Books</th>
+            <th data-col="source" onclick="sortBy('source')">Source</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+
+    <div class="empty-state" id="empty">
+      <h3>Ready to Scan</h3>
+      <p>Click "Scan Props" to fetch MLB player prop odds and find +EV opportunities.</p>
+      <p style="margin-top:8px;font-size:12px;">Uses the Odds API to pull lines from 8+ sportsbooks, devigs with power method, and surfaces mispriced props.</p>
+    </div>
+  </div>
+
+<script>
+let allOpps = [];
+let sortCol = 'edge_cents';
+let sortDir = 'desc';
+let autoInterval = null;
+let scanning = false;
+
+async function runScan() {
+  if (scanning) return;
+  scanning = true;
+  const btn = document.getElementById('scan-btn');
+  btn.innerHTML = '<span class="spinner"></span>Scanning...';
+  btn.disabled = true;
+
+  const minEdge = document.getElementById('min-edge').value;
+  const maxPrice = document.getElementById('max-price').value;
+  const minBooks = document.getElementById('min-books').value;
+
+  try {
+    const resp = await fetch(`/api/scan?min_edge=${minEdge}&max_price=${maxPrice}&min_books=${minBooks}`);
+    const data = await resp.json();
+
+    if (!data.ok) {
+      alert(data.error || 'Scan failed');
+      return;
+    }
+
+    allOpps = data.opportunities || [];
+    document.getElementById('scan-time').textContent = data.scan_time_seconds + 's';
+    const qr = data.quota_remaining;
+    const qu = data.quota_used;
+    const quotaEl = document.getElementById('quota-info');
+    quotaEl.textContent = `${qu} used / ${qr} remaining`;
+    if (qr < 50) quotaEl.classList.add('quota-warn');
+    else quotaEl.classList.remove('quota-warn');
+
+    document.getElementById('last-scan').textContent = new Date().toLocaleTimeString();
+
+    // Summary
+    document.getElementById('summary').style.display = 'grid';
+    document.getElementById('s-opps').textContent = allOpps.length;
+    document.getElementById('s-events').textContent = data.events;
+    document.getElementById('s-scanned').textContent = data.total_props_scanned;
+    if (allOpps.length > 0) {
+      document.getElementById('s-best-edge').textContent = allOpps[0].edge_cents + 'c';
+      const avgEv = allOpps.reduce((s, o) => s + o.ev_per_contract, 0) / allOpps.length;
+      document.getElementById('s-avg-ev').textContent = '+' + avgEv.toFixed(1) + 'c';
+    }
+
+    // Games bar
+    if (data.event_info && data.event_info.length > 0) {
+      const gb = document.getElementById('games-bar');
+      gb.style.display = 'flex';
+      gb.innerHTML = data.event_info.map(e => {
+        const t = new Date(e.time).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+        return `<div class="game-card"><div class="teams">${e.away} @ ${e.home}</div><div class="time">${t}</div></div>`;
+      }).join('');
+    }
+
+    renderTable();
+  } catch (err) {
+    alert('Network error: ' + err.message);
+  } finally {
+    btn.innerHTML = 'Scan Props';
+    btn.disabled = false;
+    scanning = false;
+  }
+}
+
+function renderTable() {
+  const statFilter = document.getElementById('stat-filter').value;
+  const sideFilter = document.getElementById('side-filter').value;
+
+  let filtered = allOpps;
+  if (statFilter) filtered = filtered.filter(o => o.stat === statFilter);
+  if (sideFilter) filtered = filtered.filter(o => o.side === sideFilter);
+
+  // Sort
+  filtered.sort((a, b) => {
+    let av = a[sortCol], bv = b[sortCol];
+    if (typeof av === 'string') av = av.toLowerCase();
+    if (typeof bv === 'string') bv = bv.toLowerCase();
+    if (sortDir === 'asc') return av > bv ? 1 : av < bv ? -1 : 0;
+    return av < bv ? 1 : av > bv ? -1 : 0;
+  });
+
+  const empty = document.getElementById('empty');
+  empty.style.display = filtered.length === 0 && allOpps.length === 0 ? 'block' : 'none';
+
+  // Update headers
+  document.querySelectorAll('th').forEach(th => {
+    th.classList.remove('sorted-asc', 'sorted-desc');
+    if (th.dataset.col === sortCol) {
+      th.classList.add(sortDir === 'asc' ? 'sorted-asc' : 'sorted-desc');
+    }
+  });
+
+  const tbody = document.getElementById('tbody');
+  if (filtered.length === 0 && allOpps.length > 0) {
+    tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;padding:40px;color:#8b949e;">No opportunities match filters</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(o => {
+    const edgeClass = o.edge_cents >= 10 ? 'edge-high' : o.edge_cents >= 5 ? 'edge-med' : 'edge-low';
+    const sideClass = o.side === 'Over' ? 'side-over' : 'side-under';
+    const bookClass = o.source === 'pinnacle' ? 'book-tag book-pinnacle' : 'book-tag';
+    return `<tr>
+      <td><strong>${o.player}</strong></td>
+      <td><span class="stat-badge">${o.stat}</span></td>
+      <td>${o.line}</td>
+      <td class="${sideClass}">${o.side}</td>
+      <td>${o.fair_cents}c</td>
+      <td>${o.best_price}c <span class="book-tag">${o.best_book}</span></td>
+      <td class="${edgeClass}">+${o.edge_cents}c</td>
+      <td class="${edgeClass}">${o.edge_pct}%</td>
+      <td class="ev-positive">+${o.ev_per_contract}c</td>
+      <td>${o.num_books}</td>
+      <td><span class="${bookClass}">${o.source}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+function sortBy(col) {
+  if (sortCol === col) {
+    sortDir = sortDir === 'desc' ? 'asc' : 'desc';
+  } else {
+    sortCol = col;
+    sortDir = col === 'player' || col === 'stat' || col === 'side' ? 'asc' : 'desc';
+  }
+  renderTable();
+}
+
+function toggleAuto() {
+  const btn = document.getElementById('auto-btn');
+  if (autoInterval) {
+    clearInterval(autoInterval);
+    autoInterval = null;
+    btn.textContent = 'Auto: OFF';
+    btn.classList.remove('btn');
+    btn.classList.add('btn-secondary');
+  } else {
+    runScan();
+    autoInterval = setInterval(runScan, 120000); // every 2 min
+    btn.textContent = 'Auto: ON (2m)';
+    btn.classList.remove('btn-secondary');
+    btn.classList.add('btn');
+  }
+}
+
+// Re-render on filter change
+document.getElementById('stat-filter').addEventListener('change', renderTable);
+document.getElementById('side-filter').addEventListener('change', renderTable);
+</script>
+</body>
+</html>
